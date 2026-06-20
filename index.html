@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engineer Evaluation Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px 30px;
+        }
+
+        .upload-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .upload-box {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-box:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: translateY(-5px);
+        }
+
+        .upload-box input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        .upload-box h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .upload-box p {
+            color: #666;
+            font-size: 0.95em;
+            margin-bottom: 15px;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .upload-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .file-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e8f0ff;
+            border-radius: 8px;
+            color: #667eea;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .btn {
+            padding: 12px 40px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-process {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-process:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-process:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-reset {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #ddd;
+        }
+
+        .btn-reset:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-download {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(39, 174, 96, 0.4);
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 40px;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h4 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+
+        .category-level {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .level-1 {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .level-2 {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .level-3 {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .engineers-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .engineers-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .engineers-table th {
+            padding: 18px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .engineers-table td {
+            padding: 15px 18px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .engineers-table tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        .engineers-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .engineer-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .metric {
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .badge-pe1 {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .badge-pe2 {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .badge-pe3 {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .table-section {
+            margin-bottom: 40px;
+        }
+
+        .table-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+            border-left: 4px solid #c62828;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .success-message {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+            border-left: 4px solid #2e7d32;
+        }
+
+        .success-message.active {
+            display: block;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-size: 1.1em;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .filter-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 1024px) {
+            .upload-section {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .engineers-table {
+                font-size: 0.9em;
+            }
+
+            .engineers-table th,
+            .engineers-table td {
+                padding: 12px 10px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .summary-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .engineers-table {
+                font-size: 0.8em;
+                overflow-x: auto;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .chart-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .chart-container h3 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .distribution-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 200px;
+            gap: 20px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .bar {
+            width: 100%;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .bar:hover {
+            filter: brightness(1.1);
+        }
+
+        .bar-pe1 {
+            background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
+        }
+
+        .bar-pe2 {
+            background: linear-gradient(135deg, #7b1fa2 0%, #6a1b9a 100%);
+        }
+
+        .bar-pe3 {
+            background: linear-gradient(135deg, #f57c00 0%, #e65100 100%);
+        }
+
+        .bar-label {
+            margin-top: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .bar-count {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #333;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Engineer Evaluation Dashboard</h1>
+            <p>Assess and categorize project engineers based on evaluation and career path data</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Error and Success Messages -->
+            <div class="error-message" id="errorMessage"></div>
+            <div class="success-message" id="successMessage"></div>
+
+            <!-- Upload Section -->
+            <div class="upload-section">
+                <div class="upload-box" onclick="document.getElementById('evaluationFile').click()">
+                    <div class="upload-icon">📊</div>
+                    <h3>Evaluation Data</h3>
+                    <p>Upload engineer evaluation metrics (Excel file)</p>
+                    <button class="upload-btn">Choose File</button>
+                    <input type="file" id="evaluationFile" accept=".xlsx,.xls,.csv">
+                    <div class="file-info" id="evaluationInfo"></div>
+                </div>
+
+                <div class="upload-box" onclick="document.getElementById('careerPathFile').click()">
+                    <div class="upload-icon">📈</div>
+                    <h3>Career Path Data</h3>
+                    <p>Upload career path and experience data (Excel file)</p>
+                    <button class="upload-btn">Choose File</button>
+                    <input type="file" id="careerPathFile" accept=".xlsx,.xls,.csv">
+                    <div class="file-info" id="careerPathInfo"></div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="button-group">
+                <button class="btn btn-process" id="processBtn">Process & Categorize</button>
+                <button class="btn btn-reset" id="resetBtn">Reset</button>
+                <button class="btn btn-download" id="downloadBtn" style="display: none;">Download Report</button>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <p>Processing engineer data...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <!-- Summary Statistics -->
+                <div class="summary-stats" id="summaryStats"></div>
+
+                <!-- Distribution Chart -->
+                <div class="chart-container">
+                    <h3>Engineer Distribution by Level</h3>
+                    <div class="distribution-chart" id="distributionChart"></div>
+                </div>
+
+                <!-- Filter Section -->
+                <div class="filter-section">
+                    <button class="filter-btn active" onclick="filterTable('all')">All Engineers</button>
+                    <button class="filter-btn" onclick="filterTable('pe1')">Project Engineer 1</button>
+                    <button class="filter-btn" onclick="filterTable('pe2')">Project Engineer 2</button>
+                    <button class="filter-btn" onclick="filterTable('pe3')">Project Engineer 3</button>
+                </div>
+
+                <!-- Engineers Table -->
+                <div class="table-section">
+                    <h3>Detailed Engineer Assessment</h3>
+                    <table class="engineers-table" id="engineersTable">
+                        <thead>
+                            <tr>
+                                <th>Engineer Name</th>
+                                <th>Experience (Years)</th>
+                                <th>Leadership Level</th>
+                                <th>Performance Score</th>
+                                <th>Technical Competence</th>
+                                <th>Overall Score</th>
+                                <th>Category</th>
+                            </tr>
+                        </thead>
+                        <tbody id="engineersTableBody">
+                        </tbody>
+                    </table>
+                    <div class="no-data" id="noDataMessage" style="display: none;">No engineers to display</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let evaluationData = null;
+        let careerPathData = null;
+        let engineersData = [];
+        let currentFilter = 'all';
+
+        // File upload handlers
+        document.getElementById('evaluationFile').addEventListener('change', handleEvaluationFileUpload);
+        document.getElementById('careerPathFile').addEventListener('change', handleCareerPathFileUpload);
+        document.getElementById('processBtn').addEventListener('click', processData);
+        document.getElementById('resetBtn').addEventListener('click', resetDashboard);
+        document.getElementById('downloadBtn').addEventListener('click', downloadReport);
+
+        function handleEvaluationFileUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                readExcelFile(file, 'evaluation');
+                document.getElementById('evaluationInfo').textContent = `✓ Loaded: ${file.name}`;
+            }
+        }
+
+        function handleCareerPathFileUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                readExcelFile(file, 'careerPath');
+                document.getElementById('careerPathInfo').textContent = `✓ Loaded: ${file.name}`;
+            }
+        }
+
+        function readExcelFile(file, type) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(worksheet);
+
+                    if (type === 'evaluation') {
+                        evaluationData = json;
+                    } else if (type === 'careerPath') {
+                        careerPathData = json;
+                    }
+
+                    showMessage(`${type === 'evaluation' ? 'Evaluation' : 'Career path'} file loaded successfully!`, 'success');
+                } catch (error) {
+                    showMessage(`Error reading ${type} file: ${error.message}`, 'error');
+                    console.error(error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function processData() {
+            if (!evaluationData || !careerPathData) {
+                showMessage('Please upload both evaluation and career path files', 'error');
+                return;
+            }
+
+            showLoading(true);
+
+            // Simulate processing delay
+            setTimeout(() => {
+                try {
+                    engineersData = mergeAndCategorizeData(evaluationData, careerPathData);
+
+                    if (engineersData.length === 0) {
+                        showMessage('No valid engineer data found in the files', 'error');
+                        showLoading(false);
+                        return;
+                    }
+
+                    displayResults();
+                    showMessage('Engineer data processed and categorized successfully!', 'success');
+                    showLoading(false);
+                } catch (error) {
+                    showMessage(`Error processing data: ${error.message}`, 'error');
+                    showLoading(false);
+                    console.error(error);
+                }
+            }, 1500);
+        }
+
+        function mergeAndCategorizeData(evaluation, careerPath) {
+            const merged = [];
+
+            // Create a map of career path data by engineer name
+            const careerMap = {};
+            careerPath.forEach(row => {
+                const name = getStringValue(row, ['Name', 'Engineer', 'Employee', 'Person']);
+                if (name) {
+                    careerMap[name.toLowerCase()] = row;
+                }
+            });
+
+            // Process evaluation data
+            evaluation.forEach(row => {
+                const name = getStringValue(row, ['Name', 'Engineer', 'Employee', 'Person']);
+                if (!name) return;
+
+                const careerData = careerMap[name.toLowerCase()] || {};
+
+                const performanceScore = getNumericValue(row, ['Performance', 'Performance Score', 'Performance Rating'], 0, 100);
+                const technicalScore = getNumericValue(row, ['Technical', 'Technical Competence', 'Technical Score', 'Competence'], 0, 100);
+                const experienceYears = getNumericValue(careerData, ['Years', 'Experience', 'Experience Years', 'YOE'], 0, 50);
+                const leadershipLevel = getNumericValue(careerData, ['Leadership', 'Leadership Level', 'Leadership Score'], 0, 10);
+
+                const overallScore = (performanceScore + technicalScore) / 2;
+                const category = categorizeEngineer(experienceYears, leadershipLevel, performanceScore, technicalScore, overallScore);
+
+                merged.push({
+                    name: name,
+                    experience: experienceYears,
+                    leadership: leadershipLevel,
+                    performance: performanceScore,
+                    technical: technicalScore,
+                    overall: Math.round(overallScore),
+                    category: category
+                });
+            });
+
+            return merged.sort((a, b) => b.overall - a.overall);
+        }
+
+        function getStringValue(obj, keys) {
+            for (let key of keys) {
+                if (obj[key] !== undefined && obj[key] !== null && obj[key] !== '') {
+                    return String(obj[key]).trim();
+                }
+            }
+            return null;
+        }
+
+        function getNumericValue(obj, keys, min = 0, max = 100) {
+            for (let key of keys) {
+                const value = parseFloat(obj[key]);
+                if (!isNaN(value)) {
+                    return Math.max(min, Math.min(max, value));
+                }
+            }
+            return 0;
+        }
+
+        function categorizeEngineer(experience, leadership, performance, technical, overall) {
+            // Categorization Logic:
+            // PE1: Junior - less than 3 years, leadership < 3, good technical base
+            // PE2: Mid - 3-7 years, leadership 3-6, solid performance
+            // PE3: Senior - 7+ years, leadership 7+, excellent performance
+
+            if (experience >= 7 && leadership >= 7 && (performance >= 75 || technical >= 75) && overall >= 75) {
+                return 'PE3';
+            } else if (experience >= 3 && leadership >= 3 && overall >= 60) {
+                return 'PE2';
+            } else {
+                return 'PE1';
+            }
+        }
+
+        function displayResults() {
+            document.getElementById('resultsSection').classList.add('active');
+            displaySummaryStats();
+            displayDistributionChart();
+            displayEngineersTable();
+            document.getElementById('downloadBtn').style.display = 'inline-block';
+        }
+
+        function displaySummaryStats() {
+            const totalEngineers = engineersData.length;
+            const pe1 = engineersData.filter(e => e.category === 'PE1').length;
+            const pe2 = engineersData.filter(e => e.category === 'PE2').length;
+            const pe3 = engineersData.filter(e => e.category === 'PE3').length;
+            const avgScore = Math.round(engineersData.reduce((sum, e) => sum + e.overall, 0) / totalEngineers);
+
+            const statsHTML = `
+                <div class="stat-card">
+                    <h4>Total Engineers</h4>
+                    <div class="stat-number">${totalEngineers}</div>
+                </div>
+                <div class="stat-card">
+                    <h4>PE1 Engineers</h4>
+                    <div class="stat-number">${pe1}</div>
+                </div>
+                <div class="stat-card">
+                    <h4>PE2 Engineers</h4>
+                    <div class="stat-number">${pe2}</div>
+                </div>
+                <div class="stat-card">
+                    <h4>PE3 Engineers</h4>
+                    <div class="stat-number">${pe3}</div>
+                </div>
+            `;
+
+            document.getElementById('summaryStats').innerHTML = statsHTML;
+        }
+
+        function displayDistributionChart() {
+            const pe1Count = engineersData.filter(e => e.category === 'PE1').length;
+            const pe2Count = engineersData.filter(e => e.category === 'PE2').length;
+            const pe3Count = engineersData.filter(e => e.category === 'PE3').length;
+            const max = Math.max(pe1Count, pe2Count, pe3Count) || 1;
+
+            const chartHTML = `
+                <div class="chart-bar">
+                    <div class="bar bar-pe1" style="height: ${(pe1Count / max) * 150}px;"></div>
+                    <div class="bar-label">PE1</div>
+                    <div class="bar-count">${pe1Count}</div>
+                </div>
+                <div class="chart-bar">
+                    <div class="bar bar-pe2" style="height: ${(pe2Count / max) * 150}px;"></div>
+                    <div class="bar-label">PE2</div>
+                    <div class="bar-count">${pe2Count}</div>
+                </div>
+                <div class="chart-bar">
+                    <div class="bar bar-pe3" style="height: ${(pe3Count / max) * 150}px;"></div>
+                    <div class="bar-label">PE3</div>
+                    <div class="bar-count">${pe3Count}</div>
+                </div>
+            `;
+
+            document.getElementById('distributionChart').innerHTML = chartHTML;
+        }
+
+        function displayEngineersTable() {
+            const tbody = document.getElementById('engineersTableBody');
+            tbody.innerHTML = '';
+
+            const dataToDisplay = currentFilter === 'all' ? 
+                engineersData : 
+                engineersData.filter(e => e.category === currentFilter.toUpperCase());
+
+            if (dataToDisplay.length === 0) {
+                document.getElementById('noDataMessage').style.display = 'block';
+                document.getElementById('engineersTable').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('noDataMessage').style.display = 'none';
+            document.getElementById('engineersTable').style.display = 'table';
+
+            dataToDisplay.forEach(engineer => {
+                const categoryClass = `badge-${engineer.category.toLowerCase()}`;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="engineer-name">${engineer.name}</td>
+                    <td class="metric">${engineer.experience.toFixed(1)}</td>
+                    <td class="metric">${engineer.leadership.toFixed(1)}/10</td>
+                    <td class="metric">${engineer.performance.toFixed(1)}/100</td>
+                    <td class="metric">${engineer.technical.toFixed(1)}/100</td>
+                    <td class="metric"><strong>${engineer.overall}</strong></td>
+                    <td><span class="category-badge ${categoryClass}">${engineer.category}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function filterTable(filter) {
+            currentFilter = filter;
+            displayEngineersTable();
+
+            // Update filter button states
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        function showMessage(message, type) {
+            const errorEl = document.getElementById('errorMessage');
+            const successEl = document.getElementById('successMessage');
+
+            if (type === 'error') {
+                errorEl.textContent = message;
+                errorEl.classList.add('active');
+                setTimeout(() => errorEl.classList.remove('active'), 5000);
+            } else {
+                successEl.textContent = message;
+                successEl.classList.add('active');
+                setTimeout(() => successEl.classList.remove('active'), 5000);
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingIndicator').classList.toggle('active', show);
+        }
+
+        function resetDashboard() {
+            evaluationData = null;
+            careerPathData = null;
+            engineersData = [];
+            currentFilter = 'all';
+
+            document.getElementById('evaluationFile').value = '';
+            document.getElementById('careerPathFile').value = '';
+            document.getElementById('evaluationInfo').textContent = '';
+            document.getElementById('careerPathInfo').textContent = '';
+
+            document.getElementById('resultsSection').classList.remove('active');
+            document.getElementById('downloadBtn').style.display = 'none';
+            document.getElementById('errorMessage').classList.remove('active');
+            document.getElementById('successMessage').classList.remove('active');
+
+            showMessage('Dashboard reset. Ready for new data.', 'success');
+        }
+
+        function downloadReport() {
+            const timestamp = new Date().toLocaleString();
+            const report = [];
+
+            report.push('ENGINEER EVALUATION REPORT');
+            report.push(`Generated: ${timestamp}`);
+            report.push('');
+            report.push('SUMMARY STATISTICS');
+            report.push(`Total Engineers: ${engineersData.length}`);
+            report.push(`Project Engineer 1: ${engineersData.filter(e => e.category === 'PE1').length}`);
+            report.push(`Project Engineer 2: ${engineersData.filter(e => e.category === 'PE2').length}`);
+            report.push(`Project Engineer 3: ${engineersData.filter(e => e.category === 'PE3').length}`);
+            report.push('');
+            report.push('DETAILED ASSESSMENT');
+            report.push('Name,Experience (Years),Leadership Level,Performance Score,Technical Competence,Overall Score,Category');
+
+            engineersData.forEach(engineer => {
+                report.push(`${engineer.name},${engineer.experience.toFixed(1)},${engineer.leadership.toFixed(1)},${engineer.performance.toFixed(1)},${engineer.technical.toFixed(1)},${engineer.overall},${engineer.category}`);
+            });
+
+            const csvContent = report.join('\n');
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(csvContent));
+            element.setAttribute('download', `Engineer_Evaluation_Report_${Date.now()}.csv`);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+
+            showMessage('Report downloaded successfully!', 'success');
+        }
+    </script>
+</body>
+</html>
